@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>225 kV / 22 kV Digital Substation - Station SCADA HMI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo">&#9889;</span>
+      <div>
+        <h1>Digital Substation Twin &mdash; Station SCADA</h1>
+        <span class="subtitle">225 kV / 22 kV &middot; IEC 61850 &middot; GOOSE + PMU supervision</span>
+      </div>
+    </div>
+    <div class="clock">
+      <div id="ptp-clock">--:--:--.---</div>
+      <div id="ptp-status" class="pill ok">PTP 1588v2 LOCKED</div>
+    </div>
+  </header>
+
+  <main id="grid">
+    <!-- Single-line / breaker panel -->
+    <section class="card wide">
+      <h2>Bay single-line &mdash; breaker states (XCBR / XSWI)</h2>
+      <svg id="sld" viewBox="0 0 760 300" aria-label="single line diagram">
+        <!-- 225 kV bus -->
+        <line x1="40" y1="46" x2="720" y2="46" class="bus" />
+        <text x="380" y="34" class="label bus-label">225 kV BUSBAR BB1</text>
+
+        <!-- Feeder drop -->
+        <line x1="200" y1="46" x2="200" y2="84" class="wire" />
+        <!-- Q1 isolator -->
+        <g id="sw-q1" class="switch closed">
+          <line x1="200" y1="84" x2="200" y2="104" class="wire" />
+          <line x1="200" y1="104" x2="216" y2="86" class="blade" />
+          <text x="226" y="98" class="label">XSWI Q1</text>
+        </g>
+        <!-- breaker QA1 -->
+        <g id="br-qa1" class="breaker closed">
+          <line x1="200" y1="104" x2="200" y2="128" class="wire" />
+          <rect x="186" y="128" width="28" height="28" class="br-box" />
+          <line x1="186" y1="128" x2="214" y2="156" class="blade" />
+          <line x1="186" y1="156" x2="214" y2="128" class="blade" />
+          <text x="222" y="146" class="label">XCBR QA1</text>
+        </g>
+        <!-- CT -->
+        <line x1="200" y1="156" x2="200" y2="186" class="wire" />
+        <circle cx="200" cy="186" r="9" class="ct" />
+        <text x="216" y="190" class="label">CT 1200:1 &rarr; MU1</text>
+        <!-- transformer -->
+        <line x1="200" y1="195" x2="200" y2="216" class="wire" />
+        <circle cx="200" cy="232" r="16" class="xfmr" />
+        <circle cx="200" cy="256" r="16" class="xfmr" />
+        <text x="226" y="248" class="label">TTR1 225/22 kV 120 MVA</text>
+        <line x1="200" y1="272" x2="200" y2="282" class="wire" />
+        <!-- 22 kV bus -->
+        <line x1="120" y1="282" x2="420" y2="282" class="bus bus22" />
+        <text x="270" y="298" class="label bus-label">22 kV BUSBAR BB2</text>
+
+        <!-- Second bay (healthy reference) -->
+        <line x1="520" y1="46" x2="520" y2="128" class="wire" />
+        <g id="br-qb2" class="breaker closed">
+          <rect x="506" y="128" width="28" height="28" class="br-box" />
+          <line x1="506" y1="128" x2="534" y2="156" class="blade" />
+          <line x1="506" y1="156" x2="534" y2="128" class="blade" />
+          <text x="542" y="146" class="label">XCBR QA2 (Bay 2)</text>
+        </g>
+        <line x1="520" y1="156" x2="520" y2="216" class="wire" />
+        <circle cx="520" cy="232" r="16" class="xfmr" />
+        <circle cx="520" cy="256" r="16" class="xfmr" />
+        <text x="546" y="248" class="label">TTR2 225/22 kV</text>
+
+        <!-- fault star (hidden until fault) -->
+        <g id="fault-star" class="hidden">
+          <path d="M 200 66 l 6 -14 l 6 14 l 14 -6 l -6 14 l 14 6 l -14 6 l 6 14 l -14 -6 l -6 14 l -6 -14 l -14 6 l 6 -14 l -14 -6 l 14 -6 l -6 -14 z" class="star" />
+          <text x="238" y="72" class="label fault-label">3-PH BUSBAR FAULT</text>
+        </g>
+      </svg>
+      <div id="bay-status-row">
+        <div class="stat"><span class="dot" id="dot-qa1"></span>XCBR QA1: <b id="txt-qa1">CLOSED</b></div>
+        <div class="stat"><span class="dot ok"></span>XSWI Q1: <b>CLOSED</b></div>
+        <div class="stat"><span class="dot" id="dot-cilo"></span>CILO interlocking: <b id="txt-cilo">RELEASED</b></div>
+      </div>
+    </section>
+
+    <!-- PMU vectors -->
+    <section class="card">
+      <h2>PMU synchrophasors (C37.118, 50 fps)</h2>
+      <canvas id="phasor-canvas" width="300" height="300"></canvas>
+      <div id="pmu-readouts">
+        <div>U1 <b id="pmu-u1">1.000</b> pu &ang;<b id="pmu-a1">0.0</b>&deg;</div>
+        <div>U2 <b id="pmu-u2">1.000</b> pu &ang;<b id="pmu-a2">0.0</b>&deg;</div>
+        <div>f <b id="pmu-f">50.000</b> Hz &middot; ROCOF <b id="pmu-rocof">+0.00</b> Hz/s</div>
+      </div>
+    </section>
+
+    <!-- GOOSE log -->
+    <section class="card">
+      <h2>GOOSE supervision (IEC 61850-8-1)</h2>
+      <div class="goose-meta">
+        <span>GoCB: <code>BAY1_IEDLD0/LLN0$GO$TripGCB</code></span>
+        <span>APPID <code>0x0001</code> &middot; MAC <code>01:0C:CD:01:00:01</code></span>
+      </div>
+      <table id="goose-table">
+        <thead>
+          <tr><th>time (ms)</th><th>stNum</th><th>sqNum</th><th>PTRC.Tr</th><th>transfer</th></tr>
+        </thead>
+        <tbody id="goose-log"></tbody>
+      </table>
+    </section>
+
+    <!-- Alarms -->
+    <section class="card wide">
+      <h2>Event &amp; alarm list</h2>
+      <ul id="alarm-list"></ul>
+    </section>
+
+    <!-- Controls -->
+    <section class="card" id="controls">
+      <h2>Test controls</h2>
+      <button id="btn-fault" class="btn danger">Simulate 225 kV busbar fault</button>
+      <button id="btn-reset" class="btn">Reset / reclose</button>
+      <p class="hint">Fault scenario: PTOC1 pickup &rarr; PTRC1.Tr &rarr; GOOSE burst
+      (T0 = 2 ms) &rarr; XCBR QA1 trip &rarr; PMU swing visible.</p>
+    </section>
+  </main>
+
+  <script src="substation_hmi.js"></script>
+</body>
+</html>

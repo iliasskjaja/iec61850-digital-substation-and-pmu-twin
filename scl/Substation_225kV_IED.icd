@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Substation_225kV_IED.icd
+
+  IEC 61850-6 (SCL) IED Capability Description for the Bay-1 Protection and
+  Control IED of the 225 kV / 22 kV digital substation twin.
+
+  Content:
+    - LDevice LD0 with LLN0, LPHD, XCBR1, PTOC1, MMXU1, PTRC1
+    - DataSets: dsTrip (PTRC.Tr), dsMeas (MMXU), dsStatus (XCBR.Pos)
+    - GSEControl block (GOOSE, IEC 61850-8-1) bound to the Communication
+      section's 225kVStationBus subnetwork
+    - SampledValueControl placeholder for the 9-2LE process-bus link
+
+  (c) Iliass Kjaja - 225 kV / 22 kV Digital Substation Twin
+-->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+  <Header id="Substation_225kV_IED" version="1.0" revision="1" toolID="DigitalSubstationTwin-SCL-Editor" nameStructure="IEDName">
+    <Text>Bay-1 Protection IED capability description - 225 kV / 22 kV digital substation</Text>
+    <History>
+      <Hitem version="1.0" revision="1" when="2026-12-04" who="Iliass Kjaja" what="Initial ICD for digital substation twin"/>
+    </History>
+  </Header>
+
+  <Communication>
+    <SubNetwork name="225kVStationBus" type="8-MMS" desc="Station bus: MMS + GOOSE (IEC 61850-8-1)">
+      <BitRate unit="b/s" multiplier="M">100</BitRate>
+      <ConnectedAP iedName="BAY1_IED" apName="AP1" desc="Bay-1 IED access point">
+        <Address>
+          <P type="IP">192.168.10.11</P>
+          <P type="IP-SUBNET">255.255.255.0</P>
+          <P type="IP-GATEWAY">192.168.10.1</P>
+          <P type="OSI-TSEL">0001</P>
+        </Address>
+        <GSE ldInst="LD0" cbName="gcbTrip">
+          <Address>
+            <P type="MAC-Address">01-0C-CD-01-00-01</P>
+            <P type="VLAN-ID">001</P>
+            <P type="VLAN-PRIORITY">4</P>
+            <P type="APPID">0001</P>
+          </Address>
+          <MinTime unit="s" multiplier="m">2</MinTime>
+          <MaxTime unit="s" multiplier="m">1000</MaxTime>
+        </GSE>
+      </ConnectedAP>
+    </SubNetwork>
+    <SubNetwork name="225kVProcessBus" type="9-2" desc="Process bus: Sampled Values (IEC 61850-9-2LE, 4000 Hz)">
+      <BitRate unit="b/s" multiplier="M">100</BitRate>
+      <ConnectedAP iedName="BAY1_IED" apName="AP1">
+        <SMV ldInst="LD0" cbName="svcbMU1">
+          <Address>
+            <P type="MAC-Address">01-0C-CD-04-00-01</P>
+            <P type="VLAN-ID">002</P>
+            <P type="VLAN-PRIORITY">4</P>
+            <P type="APPID">4000</P>
+          </Address>
+        </SMV>
+      </ConnectedAP>
+    </SubNetwork>
+  </Communication>
+
+  <IED name="BAY1_IED" type="Siemens SIPROTEC 7SA86-class twin" manufacturer="DigitalSubstationTwin" configVersion="1.0" desc="225 kV feeder bay protection and control IED">
+    <Services nameLength="64">
+      <DynAssociation max="10"/>
+      <GOOSE max="4"/>
+      <GSSE max="0"/>
+      <ConfReportControl max="4"/>
+      <ConfLogControl max="1"/>
+      <ConfLNs fixPrefix="true" fixLnInst="true"/>
+    </Services>
+
+    <AccessPoint name="AP1" desc="MMS + GOOSE + SV access point">
+      <Server>
+        <Authentication none="true"/>
+        <LDevice inst="LD0" desc="Bay-1 protection logical device">
+
+          <!-- LLN0: datasets, control blocks -->
+          <LN0 lnClass="LLN0" inst="" lnType="LLN0_t" desc="Logical device zero node">
+            <DataSet name="dsTrip" desc="Protection trip dataset (GOOSE)">
+              <FCDA ldInst="LD0" prefix="" lnClass="PTRC" lnInst="1" doName="Tr" fc="ST"/>
+            </DataSet>
+            <DataSet name="dsMeas" desc="Measurement dataset (report)">
+              <FCDA ldInst="LD0" prefix="" lnClass="MMXU" lnInst="1" doName="A" fc="MX"/>
+              <FCDA ldInst="LD0" prefix="" lnClass="MMXU" lnInst="1" doName="PhV" fc="MX"/>
+              <FCDA ldInst="LD0" prefix="" lnClass="MMXU" lnInst="1" doName="Hz" fc="MX"/>
+            </DataSet>
+            <DataSet name="dsStatus" desc="Switchgear status dataset (report)">
+              <FCDA ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" doName="Pos" fc="ST"/>
+            </DataSet>
+
+            <GSEControl name="gcbTrip" datSet="dsTrip" confRev="1" type="GOOSE" appID="BAY1_TRIP" fixedOffs="false">
+              <IEDName apRef="AP1" ldInst="LD0">STATION_SCADA</IEDName>
+              <IEDName apRef="AP1" ldInst="LD0">BAY2_IED</IEDName>
+            </GSEControl>
+
+            <SampledValueControl name="svcbMU1" datSet="dsSV" confRev="1" smvID="BAY1_MU1" smpRate="4000" nofASDU="1" smpMod="SmpPerSec" multicast="true" desc="Subscribed 9-2LE stream from merging unit MU1 (4000 Hz, 80 samples/cycle)"/>
+
+            <ReportControl name="urcbMeas" datSet="dsMeas" confRev="1" buffered="false" bufTime="500" indexed="true" rptID="BAY1_MEAS">
+              <TrgOps dchg="true" qchg="true" period="true" gi="true"/>
+              <OptFields seqNum="true" timeStamp="true" dataSet="true" reasonCode="true"/>
+              <RptEnabled max="4">
+                <ClientLN apRef="AP1" ldInst="LD0" lnClass="LLN0" lnInst="" iedName="STATION_SCADA"/>
+              </RptEnabled>
+            </ReportControl>
+            <ReportControl name="urcbStatus" datSet="dsStatus" confRev="1" buffered="false" bufTime="500" indexed="true" rptID="BAY1_STATUS">
+              <TrgOps dchg="true" qchg="true" gi="true"/>
+              <OptFields seqNum="true" timeStamp="true" dataSet="true" reasonCode="true"/>
+              <RptEnabled max="4"/>
+            </ReportControl>
+          </LN0>
+
+          <!-- LPHD: physical device -->
+          <LN lnClass="LPHD" inst="1" lnType="LPHD_t" prefix="" desc="Physical device">
+            <DOI name="PhyNam"><DAI name="vendor"><Val>DigitalSubstationTwin</Val></DAI></DOI>
+            <DOI name="PhyHealth"><DAI name="stVal"><Val>1</Val></DAI></DOI>
+            <DOI name="Proxy"><DAI name="stVal"><Val>0</Val></DAI></DOI>
+          </LN>
+
+          <!-- XCBR1: circuit breaker -->
+          <LN lnClass="XCBR" inst="1" lnType="XCBR_t" prefix="" desc="Bay-1 circuit breaker QA1">
+            <DOI name="Pos">
+              <DAI name="ctlModel"><Val>4</Val></DAI>   <!-- sbo-with-enhanced-security -->
+              <DAI name="stVal"><Val>1</Val></DAI>     <!-- closed -->
+            </DOI>
+            <DOI name="OpCnt"><DAI name="stVal"><Val>341</Val></DAI></DOI>
+            <DOI name="EEHealth"><DAI name="stVal"><Val>1</Val></DAI></DOI>
+          </LN>
+
+          <!-- PTOC1: time overcurrent protection -->
+          <LN lnClass="PTOC" inst="1" lnType="PTOC_t" prefix="" desc="Time overcurrent (51/50P)">
+            <DOI name="StrVal"><DAI name="setVal"><Val>1200</Val></DAI></DOI>
+            <DOI name="TmMult"><DAI name="setVal"><Val>0.10</Val></DAI></DOI>
+            <DOI name="OpDlTmms"><DAI name="setVal"><Val>50</Val></DAI></DOI>
+          </LN>
+
+          <!-- PTRC1: protection trip conditioning -->
+          <LN lnClass="PTRC" inst="1" lnType="PTRC_t" prefix="" desc="Trip conditioning (94)">
+            <DOI name="Tr"><DAI name="stVal"><Val>0</Val></DAI></DOI>
+          </LN>
+
+          <!-- MMXU1: measurements -->
+          <LN lnClass="MMXU" inst="1" lnType="MMXU_t" prefix="" desc="Bay measurements">
+            <DOI name="A"/>
+            <DOI name="PhV"/>
+            <DOI name="Hz"/>
+          </LN>
+        </LDevice>
+      </Server>
+    </AccessPoint>
+  </IED>
+
+  <DataTypeTemplates>
+    <LNodeType id="LLN0_t" lnClass="LLN0">
+      <DO name="Beh" type="INC_Beh"/>
+      <DO name="Health" type="INS_Health"/>
+      <DO name="NamPlt" type="LPL_NamPlt"/>
+    </LNodeType>
+    <LNodeType id="LPHD_t" lnClass="LPHD">
+      <DO name="PhyNam" type="DPL_PhyNam"/>
+      <DO name="PhyHealth" type="INS_Health"/>
+      <DO name="Proxy" type="SPS_Proxy"/>
+    </LNodeType>
+    <LNodeType id="XCBR_t" lnClass="XCBR">
+      <DO name="Beh" type="INC_Beh"/>
+      <DO name="Pos" type="DPC_Pos"/>
+      <DO name="OpCnt" type="INS_OpCnt"/>
+      <DO name="EEHealth" type="INS_Health"/>
+    </LNodeType>
+    <LNodeType id="PTOC_t" lnClass="PTOC">
+      <DO name="Beh" type="INC_Beh"/>
+      <DO name="StrVal" type="ASG_StrVal"/>
+      <DO name="TmMult" type="ASG_TmMult"/>
+      <DO name="OpDlTmms" type="ING_OpDlTmms"/>
+      <DO name="Op" type="ACT_Op"/>
+    </LNodeType>
+    <LNodeType id="PTRC_t" lnClass="PTRC">
+      <DO name="Beh" type="INC_Beh"/>
+      <DO name="Tr" type="ACT_Tr"/>
+      <DO name="Str" type="ACD_Str"/>
+    </LNodeType>
+    <LNodeType id="MMXU_t" lnClass="MMXU">
+      <DO name="Beh" type="INC_Beh"/>
+      <DO name="A" type="WYE_A"/>
+      <DO name="PhV" type="WYE_PhV"/>
+      <DO name="Hz" type="MV_Hz"/>
+    </LNodeType>
+
+    <DOType id="INC_Beh" cdc="INC">
+      <DA name="stVal" bType="Enum" fc="ST" type="BehKind"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+      <DA name="ctlModel" bType="Enum" fc="CF" type="CtlModelKind"/>
+    </DOType>
+    <DOType id="INS_Health" cdc="INS">
+      <DA name="stVal" bType="Enum" fc="ST" type="HealthKind" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="INS_OpCnt" cdc="INS">
+      <DA name="stVal" bType="INT32" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="LPL_NamPlt" cdc="LPL">
+      <DA name="vendor" bType="VisString255" fc="DC"/>
+      <DA name="swRev" bType="VisString255" fc="DC"/>
+    </DOType>
+    <DOType id="DPL_PhyNam" cdc="DPL">
+      <DA name="vendor" bType="VisString255" fc="DC"/>
+      <DA name="hwRev" bType="VisString255" fc="DC"/>
+      <DA name="serNum" bType="VisString255" fc="DC"/>
+    </DOType>
+    <DOType id="SPS_Proxy" cdc="SPS">
+      <DA name="stVal" bType="BOOLEAN" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="DPC_Pos" cdc="DPC">
+      <DA name="stVal" bType="Dbpos" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+      <DA name="ctlModel" bType="Enum" fc="CF" type="CtlModelKind"/>
+      <DA name="Oper" bType="Struct" fc="CO" type="Oper_t"/>
+      <DA name="SBOw" bType="Struct" fc="CO" type="SBOw_t"/>
+      <DA name="Cancel" bType="Struct" fc="CO" type="Cancel_t"/>
+    </DOType>
+    <DOType id="ACT_Op" cdc="ACT">
+      <DA name="general" bType="BOOLEAN" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="ACT_Tr" cdc="ACT">
+      <DA name="general" bType="BOOLEAN" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="ACD_Str" cdc="ACD">
+      <DA name="general" bType="BOOLEAN" fc="ST" dchg="true"/>
+      <DA name="q" bType="Quality" fc="ST" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="ST"/>
+    </DOType>
+    <DOType id="ASG_StrVal" cdc="ASG">
+      <DA name="setMag" bType="Struct" fc="SG" type="AnalogVal_t"/>
+      <DA name="setVal" bType="INT32" fc="SG"/>
+    </DOType>
+    <DOType id="ASG_TmMult" cdc="ASG">
+      <DA name="setMag" bType="Struct" fc="SG" type="AnalogVal_t"/>
+      <DA name="setVal" bType="FLOAT32" fc="SG"/>
+    </DOType>
+    <DOType id="ING_OpDlTmms" cdc="ING">
+      <DA name="setVal" bType="INT32" fc="SG"/>
+    </DOType>
+    <DOType id="WYE_A" cdc="WYE">
+      <DA name="phsA" bType="Struct" fc="MX" type="CMV_t"/>
+      <DA name="phsB" bType="Struct" fc="MX" type="CMV_t"/>
+      <DA name="phsC" bType="Struct" fc="MX" type="CMV_t"/>
+    </DOType>
+    <DOType id="WYE_PhV" cdc="WYE">
+      <DA name="phsA" bType="Struct" fc="MX" type="CMV_t"/>
+      <DA name="phsB" bType="Struct" fc="MX" type="CMV_t"/>
+      <DA name="phsC" bType="Struct" fc="MX" type="CMV_t"/>
+    </DOType>
+    <DOType id="MV_Hz" cdc="MV">
+      <DA name="mag" bType="Struct" fc="MX" type="AnalogVal_t"/>
+      <DA name="q" bType="Quality" fc="MX" qchg="true"/>
+      <DA name="t" bType="Timestamp" fc="MX"/>
+    </DOType>
+
+    <DAType id="AnalogVal_t">
+      <BDA name="f" bType="FLOAT32"/>
+    </DAType>
+    <DAType id="CMV_t">
+      <BDA name="cVal" bType="Struct" type="Vector_t"/>
+      <BDA name="q" bType="Quality"/>
+      <BDA name="t" bType="Timestamp"/>
+    </DAType>
+    <DAType id="Vector_t">
+      <BDA name="mag" bType="Struct" type="AnalogVal_t"/>
+      <BDA name="ang" bType="Struct" type="AnalogVal_t"/>
+    </DAType>
+    <DAType id="Oper_t">
+      <BDA name="ctlVal" bType="Dbpos"/>
+      <BDA name="origin" bType="Struct" type="Origin_t"/>
+      <BDA name="ctlNum" bType="INT8U"/>
+      <BDA name="T" bType="Timestamp"/>
+      <BDA name="Test" bType="BOOLEAN"/>
+      <BDA name="Check" bType="Check"/>
+    </DAType>
+    <DAType id="SBOw_t">
+      <BDA name="ctlVal" bType="Dbpos"/>
+      <BDA name="origin" bType="Struct" type="Origin_t"/>
+      <BDA name="ctlNum" bType="INT8U"/>
+      <BDA name="T" bType="Timestamp"/>
+      <BDA name="Test" bType="BOOLEAN"/>
+      <BDA name="Check" bType="Check"/>
+    </DAType>
+    <DAType id="Cancel_t">
+      <BDA name="ctlVal" bType="Dbpos"/>
+      <BDA name="origin" bType="Struct" type="Origin_t"/>
+      <BDA name="ctlNum" bType="INT8U"/>
+      <BDA name="T" bType="Timestamp"/>
+      <BDA name="Test" bType="BOOLEAN"/>
+    </DAType>
+    <DAType id="Origin_t">
+      <BDA name="orCat" bType="Enum" type="OrCatKind"/>
+      <BDA name="orIdent" bType="Octet64"/>
+    </DAType>
+
+    <EnumType id="BehKind">
+      <EnumVal ord="1">on</EnumVal>
+      <EnumVal ord="2">blocked</EnumVal>
+      <EnumVal ord="3">test</EnumVal>
+      <EnumVal ord="4">test/blocked</EnumVal>
+      <EnumVal ord="5">off</EnumVal>
+    </EnumType>
+    <EnumType id="HealthKind">
+      <EnumVal ord="1">Ok</EnumVal>
+      <EnumVal ord="2">Warning</EnumVal>
+      <EnumVal ord="3">Alarm</EnumVal>
+    </EnumType>
+    <EnumType id="CtlModelKind">
+      <EnumVal ord="0">status-only</EnumVal>
+      <EnumVal ord="1">direct-with-normal-security</EnumVal>
+      <EnumVal ord="2">sbo-with-normal-security</EnumVal>
+      <EnumVal ord="3">direct-with-enhanced-security</EnumVal>
+      <EnumVal ord="4">sbo-with-enhanced-security</EnumVal>
+    </EnumType>
+    <EnumType id="DbposKind">
+      <EnumVal ord="0">intermediate-state</EnumVal>
+      <EnumVal ord="1">off</EnumVal>
+      <EnumVal ord="2">on</EnumVal>
+      <EnumVal ord="3">bad-state</EnumVal>
+    </EnumType>
+    <EnumType id="OrCatKind">
+      <EnumVal ord="0">not-supported</EnumVal>
+      <EnumVal ord="1">bay-control</EnumVal>
+      <EnumVal ord="2">station-control</EnumVal>
+      <EnumVal ord="3">remote-control</EnumVal>
+      <EnumVal ord="4">automatic-bay</EnumVal>
+      <EnumVal ord="5">automatic-station</EnumVal>
+      <EnumVal ord="6">automatic-remote</EnumVal>
+      <EnumVal ord="7">maintenance</EnumVal>
+      <EnumVal ord="8">process</EnumVal>
+    </EnumType>
+  </DataTypeTemplates>
+</SCL>
