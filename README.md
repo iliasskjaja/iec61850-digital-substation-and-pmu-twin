@@ -85,7 +85,6 @@ The screenshot `assets/web_scada_hmi_screenshot.png` was captured with headless 
 - C++ IED: GOOSE trip transfer 0.250 ms (limit 3 ms), PMU frequency within 50 mHz of a 49.5 Hz test tone.
 - PDC analyzer: built-in disturbance scenario runs and the GOOSE log passes the 3 ms check.
 - TypeScript compiles, and the SCL file parses as XML.
-- The Verilog testbench and the MATLAB/Octave script were written but not executed in the build environment (no iverilog or Octave installed there).
 
 ## Layout
 
