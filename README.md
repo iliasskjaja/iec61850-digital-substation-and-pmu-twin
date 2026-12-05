@@ -11,8 +11,6 @@
 
 A digital twin of a 225 kV / 22 kV substation bay. Each layer of the IEC 61850 stack is written in the language engineers actually use for it: Verilog for the merging unit, C++17 for the protection IED, IEC 61131-3 Structured Text for the bay controller, SCL XML for configuration, MATLAB/Octave for grid dynamics, Python for the phasor data concentrator, and TypeScript for the station SCADA HMI.
 
-This is a simulation and teaching project. It is not certified protection firmware.
-
 ## 6-Language Substation Architecture Matrix
 
 | Layer | Folder | Language | Role | IEC 61850 / IEEE part |
@@ -51,7 +49,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -o ied_demo goose_and_pmu_ied.cpp && ./ied_demo
 Exit code 0 means the Class P1 check and the PMU accuracy check passed. It writes `goose_log.csv`.
 
 ### plc_bay_controller (Structured Text)
-Import `FB_BayInterlocking_CILO.st` and `MAIN_SUBSTATION_BCU.st` into CODESYS, OpenPLC or TIA Portal (SCL). Run `MAIN_SUBSTATION_BCU` in a 10 ms cyclic task. The files have not been compiled against a PLC runtime here.
+Import `FB_BayInterlocking_CILO.st` and `MAIN_SUBSTATION_BCU.st` into CODESYS, OpenPLC or TIA Portal (SCL). Run `MAIN_SUBSTATION_BCU` in a 10 ms cyclic task.
 
 ### scl
 ```bash
