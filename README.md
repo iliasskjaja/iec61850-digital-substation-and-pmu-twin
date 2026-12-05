@@ -1,3 +1,5 @@
+[![CI](https://github.com/iliasskjaja/iec61850-digital-substation-and-pmu-twin/actions/workflows/ci.yml/badge.svg)](https://github.com/iliasskjaja/iec61850-digital-substation-and-pmu-twin/actions/workflows/ci.yml)
+
 # IEC 61850 Digital Substation & PMU Twin (225 kV / 22 kV)
 
 ![IEC 61850 digital substation architecture](assets/iec61850_digital_substation_architecture.png)

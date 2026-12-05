@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile and run the C++17 IED self-test
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra cpp_ied_protection/goose_and_pmu_ied.cpp -o /tmp/ied
+          cd "$RUNNER_TEMP" && /tmp/ied
+      - name: Byte-compile the Python analytics
+        run: python -m compileall -q python_pdc_analytics
